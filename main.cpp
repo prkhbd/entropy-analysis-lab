@@ -1,4 +1,3 @@
-
 #include <iostream>
 #include <fstream>
 #include <string>
@@ -12,14 +11,17 @@
 #include <random>
 #include <numeric>
 #include <unordered_set>
+
 using namespace std;
+
 const wstring ALPHABET = L"абвгдежзийклмнопрстуфхцчшщьыэюя ";
 const int M_FULL  = 32;
 const int M_NOSPACE = 31;
+
 void checkFileExists(const string& filename) {
     ifstream f(filename, ios::binary | ios::ate);
     if (!f) {
-        cout << "ПОМИЛКА: не вдалося відкрити файл '" << filename << "'\n";
+        cout << "не вдалося відкрити файл '" << filename << "'\n";
         exit(1);
     }
     auto sz = f.tellg();
@@ -29,12 +31,12 @@ void checkTextLength(const wstring& text) {
     const long long MIN_CHARS = 500000;
     long long len = (long long)text.size();
     if (len < MIN_CHARS) {
-        cout << "ПОМИЛКА: після фільтрації текст замалий ("
+        cout << "Помика: після фільтрації текст замалий ("
              << len << " символів < " << MIN_CHARS
              << "). Потрібен файл щонайменше 1 МБ.\n";
         exit(1);
     }
-    cout << "Довжина після препроцесингу: " << len << " символів  ✓\n";
+    cout << "Довжина після препроцесингу: " << len << " символів \n";
 }
 wstring readFile(const string& filename) {
     wifstream fin(filename);
@@ -110,7 +112,7 @@ double conditionalEntropyFormula(const wstring& text, int n) {
     }
     return H;
 }
-double conditionalEntropyCoolPink(const wstring& text, int n,
+double calcHnExperiment(const wstring& text, int n,
                                    int experiments = 50) {
     long long L = (long long)text.size();
     if (L < n + 10) return 0.0;
@@ -118,7 +120,7 @@ double conditionalEntropyCoolPink(const wstring& text, int n,
     uniform_int_distribution<long long> dist(n - 1, L - 1);
     map<wstring, map<wchar_t,int>> contextFreq;
     for (long long i = 0; i + n <= L; i++) {
-        wstring ctx  = text.substr(i, n-1);
+        wstring ctx = text.substr(i, n-1);
         wchar_t next = text[i + n - 1];
         contextFreq[ctx][next]++;
     }
@@ -126,8 +128,8 @@ double conditionalEntropyCoolPink(const wstring& text, int n,
     tries.reserve(experiments);
     for (int e = 0; e < experiments; e++) {
         long long pos = dist(gen);
-        wchar_t  real = text[pos];
-        wstring  ctx  = text.substr(pos - (n-1), n-1);
+        wchar_t  real=text[pos];
+        wstring  ctx=text.substr(pos - (n-1), n-1);
         vector<pair<int,wchar_t>> candidates;
         auto it = contextFreq.find(ctx);
         if (it != contextFreq.end()) {
@@ -163,8 +165,8 @@ double conditionalEntropyCoolPink(const wstring& text, int n,
         if (H_lower < 0) H_lower = 0.0;
     }
     H_lower += q[M] * log2((double)M);
-    wcout << L"    [нижня межа=" << H_lower
-          << L", верхня межа=" << H_upper << L"]\n";
+    wcout << L" нижня межа=" << H_lower
+          << L", верхня межа=" << H_upper << L"\n";
     return H_upper;
 }
 vector<pair<wstring,double>> sortedFreqVec(const map<wstring,long long>& freq) {
@@ -181,7 +183,7 @@ void saveBigramMatrix(const map<wstring,long long>& freq,
     wofstream fout(filename);
     fout.imbue(locale(locale(), new codecvt_utf8<wchar_t>));
     if (!fout.is_open()) {
-        wcerr << L"ПОМИЛКА: не вдалося записати '"
+        wcerr << L"Не вдалося записати '"
               << wstring(filename.begin(), filename.end()) << L"'\n";
         return;
     }
@@ -203,7 +205,7 @@ void saveBigramMatrix(const map<wstring,long long>& freq,
     fout << L"\n";
     for (int i = 0; i < sz; i++) {
         fout << setw(2) << alpha[i] << L"   ";
-        for (int j = 0; j < sz; j++)
+        for (int j =0; j < sz; j++)
             fout << setw(10) << matrix[i][j];
         fout << L"\n";
     }
@@ -213,7 +215,7 @@ void saveBigramList(const map<wstring,long long>& freq,
     wofstream fout(filename);
     fout.imbue(locale(locale(), new codecvt_utf8<wchar_t>));
     if (!fout.is_open()) {
-        wcerr << L"ПОМИЛКА: не вдалося записати '"
+        wcerr << L"Не вдалося записати '"
               << wstring(filename.begin(), filename.end()) << L"'\n";
         return;
     }
@@ -227,44 +229,42 @@ void saveBigramList(const map<wstring,long long>& freq,
 void analyze(const wstring& text, bool withSpaces) {
     int curM = withSpaces ? M_FULL : M_NOSPACE;
     double H0 = log2((double)curM);
-    wcout << L"\n╔═══════════════════════════════════════════════════╗\n";
-    wcout << L"║  " << (withSpaces
-        ? L"ТЕКСТ З ПРОБІЛАМИ   (алфавіт m = 32)"
-        : L"ТЕКСТ БЕЗ ПРОБІЛІВ  (алфавіт m = 31)")
-          << L"  ║\n";
-    wcout << L"╚═══════════════════════════════════════════════════╝\n";
+    wcout << L"\n";
+    wcout << (withSpaces
+        ? L"З пробілами, m = 32"
+        : L"Без пробілів, m = 31") << L"\n";
     wcout << L"H0 = log2(" << curM << L") = " << H0 << L" біт/символ\n\n";
     auto letters = getFreq(text, 1, 1);
     double H1 = entropy(letters);
-    wcout << L"[ Модель 1 — Уніграми ]\n";
+    wcout << L" Модель 1 — Уніграми\n";
     wcout << L"  H1 = " << H1 << L" біт/символ\n";
     wcout << L"  R1 = " << 1.0 - H1/H0 << L"\n\n";
     auto b_ov = getFreq(text, 2, 1);
     double H2_ov = entropy(b_ov) / 2.0;
-    wcout << L"[ Модель 2а — Біграми з перекриттям (крок 1) ]\n";
+    wcout << L" Біграми з перекриттям \n";
     wcout << L"  H2 = " << H2_ov << L" біт/символ\n";
     wcout << L"  R2 = " << 1.0 - H2_ov/H0 << L"\n\n";
     auto b_no = getFreq(text, 2, 2);
     double H2_no = entropy(b_no) / 2.0;
-    wcout << L"[ Модель 2б — Біграми без перекриття (крок 2) ]\n";
+    wcout << L"Біграми без перекриття \n";
     wcout << L"  H2 = " << H2_no << L" біт/символ\n";
     wcout << L"  R2 = " << 1.0 - H2_no/H0 << L"\n\n";
-    wcout << L"[ Модель 3а — Умовна ентропія H^(n), пряма формула ]\n";
+    wcout << L"Умовна ентропія H^(n), пряма формула\n";
     for (int n : {10, 20, 30}) {
         double Hn = conditionalEntropyFormula(text, n);
         wcout << L"  H^(" << n << L") = " << Hn
               << L"  |  R(" << n << L") = " << 1.0 - Hn/H0 << L"\n";
     }
     wcout << L"\n";
-    wcout << L"[ Модель 3б — CoolPinkProgram (50 експериментів) ]\n";
+    wcout << L"CoolPinkProgram (50 експериментів)\n";
     for (int n : {10, 20, 30}) {
         wcout << L"  H^(" << n << L"):\n";
-        double Hn = conditionalEntropyCoolPink(text, n, 50);
+        double Hn = calcHnExperiment(text, n, 50);
         wcout << L"    оцінка = " << Hn
               << L"  |  R(" << n << L") = " << 1.0 - Hn/H0 << L"\n";
     }
     wcout << L"\n";
-    wcout << L"[ Частоти букв (відсортовано за спаданням) ]\n";
+    wcout << L"[ Частоти букв (за спаданням) \n";
     auto sortedL = sortedFreqVec(letters);
     for (auto& p : sortedL)
         wcout << L"  '" << p.first << L"' : " << p.second << L"\n";
@@ -273,17 +273,17 @@ void analyze(const wstring& text, bool withSpaces) {
     string listOvFile = "bigrams_list_overlap"      + suffix + ".txt";
     saveBigramMatrix(b_ov, matOvFile,  withSpaces);
     saveBigramList  (b_ov, listOvFile);
-    wcout << L"\n  [Матриця біграм (overlap) → "
+    wcout << L"\n  Матриця біграм (overlap)- "
           << wstring(matOvFile.begin(),  matOvFile.end())  << L"]\n";
-    wcout << L"  [Список біграм  (overlap) → "
+    wcout << L"  Список біграм (overlap) - "
           << wstring(listOvFile.begin(), listOvFile.end()) << L"]\n";
     string matNoFile  = "bigrams_matrix_nooverlap"  + suffix + ".txt";
     string listNoFile = "bigrams_list_nooverlap"    + suffix + ".txt";
     saveBigramMatrix(b_no, matNoFile,  withSpaces);
     saveBigramList  (b_no, listNoFile);
-    wcout << L"  [Матриця біграм (no overlap) → "
+    wcout << L"  Матриця біграм (no overlap) - "
           << wstring(matNoFile.begin(),  matNoFile.end())  << L"]\n";
-    wcout << L"  [Список біграм  (no overlap) → "
+    wcout << L"  Список біграм  (no overlap) - "
           << wstring(listNoFile.begin(), listNoFile.end()) << L"]\n";
 }
 int main() {
